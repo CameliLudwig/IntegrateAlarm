@@ -1,0 +1,291 @@
+/* ============================================
+   15综合告警装置检测设备 — 全局样式
+   ============================================ */
+
+/* ---- 全局背景 ---- */
+QWidget {
+    background-color: transparent;
+}
+
+/* ============================================
+   标题栏
+   ============================================ */
+QLabel#label_title {
+    font-size: 38px;
+    color: #1a2a3a;
+    background-color: transparent;
+    padding: 12px 0px;
+    font-weight: bold;
+    qproperty-alignment: AlignHCenter;
+    letter-spacing: 2px;
+}
+
+/* ============================================
+   QGroupBox — 卡片式面板
+   ============================================ */
+QGroupBox {
+    border: 1px solid #c8cfd8;
+    border-radius: 8px;
+    padding: 28px 12px 12px 12px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #2c3e50;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #ffffff, stop:1 #f5f6f8);
+    margin-top: 14px;
+}
+
+QGroupBox:title {
+    subcontrol-position: top center;
+    subcontrol-origin: margin;
+    padding: 4px 16px;
+    background-color: #2c3e50;
+    color: white;
+    border-radius: 4px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* ---- 激光告警前端大分组 ---- */
+QGroupBox#groupBox {
+    border: 2px solid #3498db;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #ffffff, stop:1 #eef5fb);
+}
+
+QGroupBox#groupBox:title {
+    background-color: #3498db;
+    font-size: 22px;
+    padding: 6px 24px;
+}
+
+/* ---- 雷达告警前端大分组 ---- */
+QGroupBox#groupBox_2 {
+    border: 2px solid #2ecc71;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #ffffff, stop:1 #eefbf2);
+}
+
+QGroupBox#groupBox_2:title {
+    background-color: #27ae60;
+    font-size: 22px;
+    padding: 6px 24px;
+}
+
+/* ---- 子分组（自检结果、架束、脉冲） ---- */
+QGroupBox#groupBox_3,
+QGroupBox#groupBox_4,
+QGroupBox#groupBox_5 {
+    border: 1px solid #d5dce4;
+    background: #ffffff;
+    border-radius: 6px;
+}
+
+QGroupBox#groupBox_3:title,
+QGroupBox#groupBox_4:title,
+QGroupBox#groupBox_5:title {
+    background-color: #7f8c8d;
+    font-size: 16px;
+    padding: 3px 12px;
+}
+
+/* ---- 接收模块检测 ---- */
+QGroupBox#groupBox_7,
+QGroupBox#groupBox_8 {
+    border: 1px solid #bdc3c7;
+    background: #ffffff;
+    border-radius: 6px;
+}
+
+QGroupBox#groupBox_7:title,
+QGroupBox#groupBox_8:title {
+    background-color: #2980b9;
+    font-size: 16px;
+    padding: 3px 12px;
+}
+
+/* ============================================
+   QLabel
+   ============================================ */
+QLabel {
+    font-size: 18px;
+    color: #2c3e50;
+    background-color: transparent;
+    padding: 4px;
+    font-weight: bold;
+}
+
+/* 告警状态标签 */
+QLabel#label_19,
+QLabel#label_20 {
+    font-size: 20px;
+    color: #2980b9;
+}
+
+/* 说明文字 */
+QLabel#label_18 {
+    font-size: 14px;
+    color: #7f8c8d;
+    font-weight: normal;
+}
+
+/* ============================================
+   QPushButton
+   ============================================ */
+QPushButton {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #5dade2, stop:1 #3498db);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 24px;
+    font-size: 17px;
+    font-weight: bold;
+    min-width: 100px;
+}
+
+QPushButton:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #6db9e8, stop:1 #3da5e0);
+}
+
+QPushButton:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #2980b9, stop:1 #2471a3);
+    padding-top: 12px;
+    padding-bottom: 8px;
+}
+
+/* 返回按钮 */
+QPushButton#pushButton_close {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #95a5a6, stop:1 #7f8c8d);
+    min-width: 120px;
+    font-size: 18px;
+}
+
+QPushButton#pushButton_close:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #a0b0b1, stop:1 #8a9798);
+}
+
+/* 启动自检按钮 — 醒目 */
+QPushButton#pushButton_RadarSelfTest {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #27ae60, stop:1 #1e8449);
+    font-size: 18px;
+    padding: 12px 30px;
+    min-width: 140px;
+}
+
+QPushButton#pushButton_RadarSelfTest:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #2ecc71, stop:1 #27ae60);
+}
+
+QPushButton#pushButton_RadarSelfTest:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #1e8449, stop:1 #196f3d);
+}
+
+/* 清空按钮 */
+QPushButton#pushButton_DrivingHarnessClear,
+QPushButton#pushButton_PulseClear,
+QPushButton#pushButton_RadarClear {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #e74c3c, stop:1 #c0392b);
+}
+
+QPushButton#pushButton_DrivingHarnessClear:hover,
+QPushButton#pushButton_PulseClear:hover,
+QPushButton#pushButton_RadarClear:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #ec7063, stop:1 #cb4335);
+}
+
+/* ============================================
+   QLineEdit（普通文本框）
+   ============================================ */
+QLineEdit {
+    background-color: #ffffff;
+    color: #2c3e50;
+    font-size: 18px;
+    border: 1px solid #c8cfd8;
+    border-radius: 4px;
+    padding: 4px;
+    selection-background-color: #3498db;
+    selection-color: white;
+}
+
+QLineEdit:read-only {
+    background-color: #f8f9fa;
+}
+
+/* 告警状态大文本框 */
+QLineEdit#lineEdit_RadarWarningStatus1,
+QLineEdit#lineEdit_RadarWarningStatus2 {
+    background-color: #ffffff;
+    color: #2c3e50;
+    font-size: 48px;
+    font-weight: bold;
+    border: 2px solid #bdc3c7;
+    border-radius: 8px;
+    padding: 8px;
+    qproperty-alignment: AlignCenter;
+}
+
+/* ---- CircleLineEdit — 圆形指示灯，背景透明 ---- */
+CircleLineEdit {
+    background-color: transparent;
+    border: none;
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+/* ============================================
+   QComboBox
+   ============================================ */
+QComboBox {
+    background-color: #ffffff;
+    color: #2c3e50;
+    font-size: 15px;
+    border: 1px solid #c8cfd8;
+    border-radius: 4px;
+    padding: 5px 10px;
+    min-width: 80px;
+}
+
+QComboBox:hover {
+    border: 1px solid #3498db;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 24px;
+    border-left: 1px solid #c8cfd8;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    color: #2c3e50;
+    selection-background-color: #3498db;
+    selection-color: white;
+}
+
+/* ============================================
+   QMenuBar
+   ============================================ */
+QMenuBar {
+    background-color: #2c3e50;
+    color: white;
+    font-size: 14px;
+    padding: 2px;
+}
+
+QStatusBar {
+    background-color: #ecf0f1;
+    color: #7f8c8d;
+    font-size: 13px;
+}
