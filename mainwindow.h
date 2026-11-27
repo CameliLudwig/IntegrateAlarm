@@ -5,15 +5,18 @@
 #include <QFile>
 #include <QStyleFactory>
 #include <QDir>
-#include "radarboard.h"
 #include <QTimer>
 #include <QDebug>
+#include <QDateTime>
+#include <QFrame>
+#include <QDesktopServices>
+#include <QUrl>
+
+#include "radarboard.h"
 #include "laserwarning.h"
 #include "stm32modbusclient.h"
 #include "digitaliocontroller.h"
 #include "pdfreportgenerator.h"
-#include <QDateTime>
-#include <QFrame>
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
@@ -49,6 +52,13 @@ public:
     // 获取当前用户（从外部设置）
     void setCurrentUser(const QString &user) { m_currentUser = user; }
     QString currentUser() const { return m_currentUser; }
+
+    // 设置被检产品信息（登录界面填写，写进 PDF 报告）
+    void setProduceInfo(const QString &name, const QString &num)
+    {
+        m_produceName = name;
+        m_produceNum  = num;
+    }
 
 signals:
     void requestReturnToLogin();
@@ -99,6 +109,8 @@ private:
     // 会话日志与报告
     QString m_testModeName;
     QString m_currentUser;
+    QString m_produceName;   // 产品名称（登录界面填写）
+    QString m_produceNum;    // 产品编号（登录界面填写）
     QDateTime m_sessionStartTime;
     QDateTime m_sessionEndTime;
     QStringList m_eventLog;
@@ -128,6 +140,9 @@ private:
     // ======= 雷达告警结构化结果 =======
     // 自检
     bool m_radarSelfTestOk = false;
+    qint16 m_radarCh1Base = 0;
+    qint16 m_radarCh2Base = 0;
+    bool m_radarChFlag = false;
 
     // 通道状态记录
     struct RadarStatusRecord {

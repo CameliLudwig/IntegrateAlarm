@@ -42,6 +42,8 @@ void PDFReportGenerator::initializeDefaults()
 
 void PDFReportGenerator::setDeviceName(const QString &name) { m_deviceName = name; }
 void PDFReportGenerator::setPartNumber(const QString &partNumber) { m_partNumber = partNumber; }
+void PDFReportGenerator::setProduceName(const QString &produceName) { m_produceName = produceName; }
+void PDFReportGenerator::setProduceNum(const QString &produceNum) { m_produceNum = produceNum; }
 void PDFReportGenerator::setTestDate(const QString &date) { m_testDate = date; }
 void PDFReportGenerator::setInspector(const QString &inspector) { m_inspector = inspector; }
 void PDFReportGenerator::setCompanyInfo(const QString &company) { m_companyInfo = company; }
@@ -173,10 +175,15 @@ QString PDFReportGenerator::generateFormalHTML()
     html += "<div class='report-title'>" + m_reportTitle + "</div>";
 
     // 信息区：每字段一行，绝不换行
-    html += "<p style='font-size:12pt;margin:2mm 0;'>设备名称：" + m_deviceName + "</p>";
-    html += "<p style='font-size:12pt;margin:2mm 0;'>部件编号：" + m_partNumber + "</p>";
-    html += "<p style='font-size:12pt;margin:2mm 0;'>测试人员：" + m_inspector + "</p>";
-    html += "<p style='font-size:12pt;margin:2mm 0;'>测试时间：" + m_testDate + "</p>";
+    html += "<p style='font-size:12pt;margin:2mm 0;'>设备名称：" + m_deviceName.toHtmlEscaped() + "</p>";
+    if (!m_produceName.isEmpty())
+        html += "<p style='font-size:12pt;margin:2mm 0;'>产品名称：" + m_produceName.toHtmlEscaped() + "</p>";
+    if (!m_produceNum.isEmpty())
+        html += "<p style='font-size:12pt;margin:2mm 0;'>产品编号：" + m_produceNum.toHtmlEscaped() + "</p>";
+    if (!m_partNumber.isEmpty())
+        html += "<p style='font-size:12pt;margin:2mm 0;'>部件编号：" + m_partNumber.toHtmlEscaped() + "</p>";
+    html += "<p style='font-size:12pt;margin:2mm 0;'>测试人员：" + m_inspector.toHtmlEscaped() + "</p>";
+    html += "<p style='font-size:12pt;margin:2mm 0;'>测试时间：" + m_testDate.toHtmlEscaped() + "</p>";
 
     // 测试时间与表格间空行
     html += "<br><br><br>";
@@ -232,82 +239,25 @@ bool PDFReportGenerator::mergeReports(const QString &outputFile,
                                        const QString &deviceName,
                                        const QString &partNumber,
                                        const QString &inspector,
-                                       const QString &testDate)
+                                       const QString &testDate,
+                                       const QString &produceName,
+                                       const QString &produceNum)
 {
-    QPrinter printer(QPrinter::HighResolution);
-    printer.setOutputFormat(QPrinter::PdfFormat);
-    printer.setOutputFileName(outputFile);
-    printer.setPageSize(QPrinter::A4);
-    printer.setOrientation(QPrinter::Portrait);
-    printer.setPageMargins(12, 12, 12, 12, QPrinter::Millimeter);
+    // 直接复用正式报告的模板，避免这里再维护一份几乎相同的 HTML（以前两份已出现字号不一致）
+    PDFReportGenerator generator;
+    generator.setCompanyInfo(companyInfo);
+    generator.setReportTitle(QString::fromUtf8("综合告警检测设备  检测报告"));
+    generator.setDeviceName(deviceName);
+    generator.setPartNumber(partNumber);
+    generator.setProduceName(produceName);
+    generator.setProduceNum(produceNum);
+    generator.setInspector(inspector);
+    generator.setTestDate(testDate);
+    for (const auto &r : allRows)
+        generator.addReportRow(r);
 
-    QString html;
-    html += "<!DOCTYPE html><html><head><meta charset='UTF-8'><style>";
-    html += "*{margin:0;padding:0;box-sizing:border-box;}";
-    html += "body{font-family:SimSun,'Microsoft YaHei',serif;font-size:13pt;line-height:1.6;color:#000;}";
-    html += ".page-border{border:2.5px solid #000;padding:8mm 10mm;min-height:92%;}";
-    html += ".org-name{text-align:center;font-size:18pt;margin-bottom:2mm;}";
-    html += ".report-title{text-align:center;font-size:17pt;margin-bottom:5mm;}";
-    html += ".main-table{width:100%;border-collapse:collapse;margin-bottom:8mm;font-size:13pt;}";
-    html += ".main-table th{border:2px solid #000;padding:3mm 2mm;text-align:center;";
-    html += "font-size:12pt;background-color:#D6EAF8;}";
-    html += ".main-table td{border:2px solid #000;padding:3mm 2mm;text-align:center;font-size:11pt;}";
-    html += ".main-table .alt-row{background-color:#F9FBFD;}";
-    html += ".st-pass{color:#1a6e1a;}";
-    html += ".st-fail{color:#c0392b;}";
-    html += ".note{font-size:11pt;margin:5mm 0;}";
-    html += "</style></head><body>";
-
-    html += "<div class='page-border'>";
-
-    // 单位名称
-    html += "<div class='org-name'>" + companyInfo + "</div>";
-    // 粗双横线：两行等粗
-    html += "<table width='100%' cellspacing='0' cellpadding='0' border='0' style='margin-bottom:5mm;'>";
-    html += "<tr><td style='background-color:#000;font-size:2pt;line-height:2pt;'>&nbsp;</td></tr>";
-    html += "<tr><td style='font-size:1pt;line-height:1pt;'>&nbsp;</td></tr>";
-    html += "<tr><td style='background-color:#000;font-size:2pt;line-height:2pt;'>&nbsp;</td></tr>";
-    html += "</table>";
-    html += "<br><br>";
-
-    // 标题
-    html += "<div class='report-title'>" + QString::fromUtf8("综合告警检测设备  检测报告") + "</div>";
-
-    // 信息区：每字段一行
-    html += "<p style='font-size:12pt;margin:2mm 0;'>设备名称：" + deviceName + "</p>";
-    html += "<p style='font-size:12pt;margin:2mm 0;'>部件编号：" + partNumber + "</p>";
-    html += "<p style='font-size:12pt;margin:2mm 0;'>测试人员：" + inspector + "</p>";
-    html += "<p style='font-size:12pt;margin:2mm 0;'>测试时间：" + testDate + "</p>";
-    html += "<br><br><br>";
-
-    // 合并表格
-    html += "<table class='main-table'>";
-    html += "<tr><th>序号</th><th>测试项目</th><th>指标范围</th><th>测试结果</th><th>状态</th></tr>";
-
-    for (int i = 0; i < allRows.size(); ++i) {
-        const ReportRow &r = allRows[i];
-        QString rc = (i % 2 == 1) ? " class='alt-row'" : "";
-        QString stClass = (r.status == QString::fromUtf8("合格")) ? "st-pass" : "st-fail";
-
-        html += "<tr" + rc + "><td>" + QString::number(i + 1) + "</td>";
-        html += "<td>" + r.itemName + "</td>";
-        html += "<td>" + r.specRange + "</td>";
-        html += "<td>" + r.testResult + "</td>";
-        html += "<td class='" + stClass + "'>" + r.status + "</td></tr>";
-    }
-    html += "</table>";
-
-    // 表格下方备注
-    html += "<br>";
-    html += "<p style='font-size:11pt;margin:5mm 0;'>注：部件状态均「合格」才可判定该检测部件合格。</p>";
-
-    html += "</div>";
-    html += "</body></html>";
-
-    QTextDocument document;
-    document.setHtml(html);
-    document.print(&printer);
-
-    qDebug() << "[PDF] 综合检测报告已生成:" << outputFile;
-    return true;
+    const bool ok = generator.generateFormalReport(outputFile);
+    if (ok)
+        qDebug() << "[PDF] 综合检测报告已生成:" << outputFile;
+    return ok;
 }

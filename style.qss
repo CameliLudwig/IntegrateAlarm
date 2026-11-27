@@ -156,6 +156,27 @@ QPushButton:pressed {
     padding-bottom: 8px;
 }
 
+/* 检测报告按钮（QToolButton，对象名 toolButton_report） */
+QToolButton#toolButton_report {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #95a5a6, stop:1 #7f8c8d);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    min-width: 120px;
+    font-size: 18px;
+}
+
+QToolButton#toolButton_report:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #a0b0b1, stop:1 #8a9798);
+}
+
+QToolButton#toolButton_report:pressed {
+    background: #7f8c8d;
+}
+
 /* 返回按钮 */
 QPushButton#pushButton_close {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,

@@ -1,4 +1,4 @@
-﻿#include "UserAdminDialog.h"
+#include "UserAdminDialog.h"
 #include "ui_UserAdminDialog.h"
 
 #include <QCryptographicHash>
@@ -20,6 +20,8 @@
 #include <QDateTime>
 #include <QKeyEvent>
 #include <QApplication>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QDir>
 #include <QFileInfo>
 #include <QDateTime>
@@ -115,13 +117,13 @@ UserAdminDialog::UserAdminDialog(QWidget* parent)
             border-radius: 16px;
         }
 
-        /* 标题 */
+        /* 标题（水平、垂直都居中，且不要额外 margin 干扰居中） */
         #title {
             color: #0f2027;
             font-size: 26px;
             font-weight: bold;
-            letter-spacing: 2px;
-            margin-bottom: 10px;
+            padding: 0;
+            margin: 0;
         }
 
         /* 标签页 TabWidget */
@@ -266,6 +268,27 @@ UserAdminDialog::UserAdminDialog(QWidget* parent)
         }
     )");
 
+    // 3.1 布局微调
+    //     登录页有四组「标签 + 输入框」，卡片高度必须跟内容走，
+    //     否则 QLineEdit 有 min-height 压不下去，QLabel 会被压成 0 高，
+    //     文字就会叠到下面的输入框上（产品名称 / 产品编号显示不全就是这么来的）。
+    ui->panelLayout->setContentsMargins(36, 28, 36, 28);
+    ui->panelLayout->setSpacing(14);
+    ui->v_login->setContentsMargins(12, 6, 12, 6);
+    ui->v_login->setSpacing(10);
+
+    // 标题固定高度并显式居中，避免被垂直空间挤扁
+    ui->title->setAlignment(Qt::AlignCenter);
+    ui->title->setMinimumHeight(40);
+    ui->title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+
+    // 登录按钮上方的弹簧换成固定间距，卡片高度就能贴合内容，不会留一大块空白
+    ui->loginSpacer->changeSize(0, 18, QSizePolicy::Minimum, QSizePolicy::Minimum);
+    ui->v_login->invalidate();
+
+    // Tab 栏居中由上面的 QTabWidget::tab-bar { alignment: center; } 负责
+    ui->tab->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
     // 4. 卡片阴影
     if (auto *shadow = new QGraphicsDropShadowEffect(this)) {
         shadow->setBlurRadius(40);
@@ -292,6 +315,9 @@ UserAdminDialog::UserAdminDialog(QWidget* parent)
         saveToDisk();
     }
 
+    // 恢复上次填写的产品名称
+    ui->lineEdit_produceName->setText(m_produceName);
+
     // 6. 信号连接
     connect(ui->btnLogin,   &QPushButton::clicked, this, &UserAdminDialog::doLogin);
     connect(ui->btnCpApply, &QPushButton::clicked, this, &UserAdminDialog::doChangePassword);
@@ -302,6 +328,21 @@ UserAdminDialog::UserAdminDialog(QWidget* parent)
     connect(ui->btnDelete,  &QPushButton::clicked, this, &UserAdminDialog::deleteUser);
     connect(ui->tab,        &QTabWidget::currentChanged, this, &UserAdminDialog::onTabChanged);
     connect(ui->btnExitSystem, &QPushButton::clicked, this, &UserAdminDialog::onExitSystem); // 退出
+
+    // 6.1 产品名称：输入停顿 500ms 后自动写盘，退出时也会再保存一次
+    {
+        auto *saveTimer = new QTimer(this);
+        saveTimer->setSingleShot(true);
+        saveTimer->setInterval(500);
+        connect(saveTimer, &QTimer::timeout, this, [this]{ saveToDisk(); });
+
+        connect(ui->lineEdit_produceName, &QLineEdit::textChanged, this,
+                [this, saveTimer](const QString &text){
+                    if (text == m_produceName) return;
+                    m_produceName = text;
+                    saveTimer->start();
+                });
+    }
 
     setupUiData();
 
@@ -331,7 +372,11 @@ UserAdminDialog::UserAdminDialog(QWidget* parent)
     });
 }
 
-UserAdminDialog::~UserAdminDialog() { delete ui; }
+UserAdminDialog::~UserAdminDialog() {
+    // 兜底保存一次，避免刚输入完就退出时丢掉产品名称
+    saveToDisk();
+    delete ui;
+}
 
 void UserAdminDialog::keyPressEvent(QKeyEvent *event)
 {
@@ -360,11 +405,26 @@ void UserAdminDialog::setAppIcon(const QIcon& icon)
 // -----------------------------------------------------------
 int UserAdminDialog::adminTabIndex() const { return ui->tab->indexOf(ui->pageAdmin); }
 
+// 按“当前标签页内容的实际高度”决定卡片高度：
+// 宽度固定保持视觉一致，高度取 内容 sizeHint 与设计下限 的较大值，
+// 再按屏幕可用高度封顶，这样任何分辨率下都不会把标签压扁。
+static int fitPanelHeight(QWidget* panel, int minHeight)
+{
+    panel->layout()->invalidate();
+    int h = qMax(minHeight, panel->sizeHint().height());
+    const QRect avail = QGuiApplication::primaryScreen()->availableGeometry();
+    return qMin(h, avail.height() - 60);
+}
+
 void UserAdminDialog::applySmallMode() {
-    ui->panelFrame->setFixedSize(kSmallPanelSize);
+    ui->panelFrame->setMinimumHeight(0);
+    ui->panelFrame->setMaximumHeight(QWIDGETSIZE_MAX);
+    ui->panelFrame->setFixedWidth(kSmallPanelSize.width());
+    ui->panelFrame->setFixedHeight(fitPanelHeight(ui->panelFrame, kSmallPanelSize.height()));
 }
 
 void UserAdminDialog::applyLargeMode() {
+    // 管理页内部有滚动区，保持固定尺寸，不用按内容自适应
     ui->panelFrame->setFixedSize(kLargePanelSize);
 }
 
@@ -398,8 +458,37 @@ void UserAdminDialog::setupUiData()
 
 void UserAdminDialog::doLogin()
 {
+    // 登录时把产品名称一并落盘（不等 500ms 防抖）
+    if (m_produceName != ui->lineEdit_produceName->text()) {
+        m_produceName = ui->lineEdit_produceName->text();
+        saveToDisk();
+    }
+
     const QString user = ui->userCombo->currentText().trimmed();
     const QString pwd  = ui->loginPwd->text();
+
+    // 产品名称、产品编号为必填项，缺一则不允许登录
+    const QString produceName = ui->lineEdit_produceName->text().trimmed();
+    const QString produceNum  = ui->lineEdit_produceNum->text().trimmed();
+    const bool nameEmpty = produceName.isEmpty();
+    const bool numEmpty  = produceNum.isEmpty();
+    if (nameEmpty || numEmpty) {
+        // 按缺项给出精确提示：两个都缺 / 只缺名称 / 只缺编号
+        QString msg;
+        if (nameEmpty && numEmpty)
+            msg = tr("产品编号/产品名称未填写，请填写后再登录");
+        else if (nameEmpty)
+            msg = tr("产品名称未填写，请填写后再登录");
+        else
+            msg = tr("产品编号未填写，请填写后再登录");
+
+        // 把光标定位到缺的那一项，方便直接补填
+        if (nameEmpty) ui->lineEdit_produceName->setFocus();
+        else           ui->lineEdit_produceNum->setFocus();
+
+        QMessageBox::warning(this, tr("提示"), msg);
+        return;
+    }
 
     if (user.isEmpty() || pwd.isEmpty()){
         QMessageBox::warning(this, tr("提示"), tr("请输入完整的登录信息。"));
@@ -455,20 +544,21 @@ void UserAdminDialog::showTestSelectionAndMainWindow()
 
     m_main = new MainWindow(mode);
     m_main->setCurrentUser(m_currentUser);
+    m_main->setProduceInfo(m_produceName, ui->lineEdit_produceNum->text().trimmed());
 
     connect(m_main, &MainWindow::requestReturnToLogin, this, [this]() {
         qDebug() << "[UserAdmin] MainWindow 发出返回信号，准备清理...";
         if (m_main) {
-            // 1) 先生成独立的会话PDF
-            m_main->generateSessionPDF();
+            // 会话PDF由 MainWindow 自己在「返回」时生成，这里不再重复调用
+            // （以前两处都调，同一个文件会被生成两遍）
 
-            // 2) 收集 ReportRow（用于最终综合报告）
+            // 收集 ReportRow（用于最终综合报告）
             QList<ReportRow> sessionRows = m_main->collectReportRows();
             m_allSessionRows.append(sessionRows);
             m_sessionCount++;
             qDebug() << "[UserAdmin] 收集了" << sessionRows.size() << "条检测结果";
 
-            // 3) 关闭串口、销毁窗口
+            // 2) 关闭串口、销毁窗口
             qDebug() << "[UserAdmin] 调用 closeAllDevices() 关闭所有串口...";
             m_main->closeAllDevices();
             qDebug() << "[UserAdmin] 销毁 MainWindow...";
@@ -503,7 +593,9 @@ void UserAdminDialog::generateCombinedReport()
         QString::fromUtf8("15综合告警装置"),
         QString(""),
         m_currentUser,
-        QDateTime::currentDateTime().toString("yyyy-MM-dd"));
+        QDateTime::currentDateTime().toString("yyyy-MM-dd"),
+        ui->lineEdit_produceName->text().trimmed(),
+        ui->lineEdit_produceNum->text().trimmed());
 
     if (ok) {
         qDebug() << "[UserAdmin] 综合报告生成成功:" << combinedFile;
@@ -654,6 +746,7 @@ QByteArray UserAdminDialog::packPlain() const
         pw[it.key()] = shaHex(it.value());
     root["passwords"] = pw;
     root["adminPin"] = shaHex(m_adminPinSha.isEmpty() ? toSha("2765") : m_adminPinSha);
+    root["produceName"] = m_produceName;   // 产品名称，下次启动回填到输入框
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
@@ -677,6 +770,7 @@ bool UserAdminDialog::unpackPlain(const QByteArray& p)
     m_personnel = per;
     m_userSha = pw;
     m_adminPinSha = adminSha;
+    m_produceName = o.value("produceName").toString();  // 旧存档没有该字段时为空串
     return true;
 }
 

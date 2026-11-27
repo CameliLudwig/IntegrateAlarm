@@ -42,6 +42,8 @@ public:
     // 基本信息设置
     void setDeviceName(const QString &name);
     void setPartNumber(const QString &partNumber);
+    void setProduceName(const QString &produceName);
+    void setProduceNum(const QString &produceNum);
     void setTestDate(const QString &date);
     void setInspector(const QString &inspector);
     void setCompanyInfo(const QString &company);
@@ -85,7 +87,9 @@ public:
                              const QString &deviceName,
                              const QString &partNumber,
                              const QString &inspector,
-                             const QString &testDate);
+                             const QString &testDate,
+                             const QString &produceName = QString(),
+                             const QString &produceNum = QString());
 
     // 获取当前设置
     QString getDeviceName() const { return m_deviceName; }
@@ -98,6 +102,8 @@ private:
     // 基本信息
     QString m_deviceName;
     QString m_partNumber;
+    QString m_produceName;
+    QString m_produceNum;
     QString m_testDate;
     QString m_inspector;
     QString m_companyInfo;
